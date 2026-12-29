@@ -149,12 +149,12 @@
   <!-- ===== إزاي تطلب ===== -->
   <section class="block" id="how">
     <h2>إزاي تطلب</h2>
-    <ol class="steps">
+    <ul class="steps">
       <li><span class="n">1</span><div><strong>اختار كتبك</strong><p>دوّر على الكتاب أو اختار من القسم، واضغط «أضف للسلة».</p></div></li>
       <li><span class="n">2</span><div><strong>راجع السلة</strong><p>زوّد أو قلّل الكمية، وشوف الإجمالي قبل ما تطلب.</p></div></li>
       <li><span class="n">3</span><div><strong>اكتب بياناتك</strong><p>الاسم، رقم الموبايل، والعنوان بالتفصيل.</p></div></li>
       <li><span class="n">4</span><div><strong>ابعت على واتساب</strong><p>زرار التأكيد بيفتح واتساب برسالة فيها كتبك والإجمالي وبياناتك. نرد عليك نأكد الطلب والشحن.</p></div></li>
-    </ol>
+    </ul>
     <p class="policy" id="policy"></p>
   </section>
 
@@ -193,7 +193,7 @@
 <footer class="ftr">
   <div class="ftr-brand" id="ftrBrand">مسار</div>
   <p class="ftr-line" id="ftrLine"></p>
-  <p class="ftr-small">الأسعار بالجنيه المصري — الكتب والأسعار بتتحدث من لوحة التحكم.</p>
+  <p class="ftr-small">الأسعار بالجنيه المصري — الدفع عند الاستلام.</p>
 </footer>
 
 <!-- ===== شريط السلة السفلي ===== -->
@@ -299,9 +299,8 @@
     <p class="cart-nudge" id="cartNudge" hidden></p>
     <div class="bundle-lines" id="bundleLines" hidden></div>
     <div class="cart-alert" id="cartAlert" hidden>
-      <strong class="ca-title">لازم تحدّث السلة قبل التأكيد</strong>
+      <strong class="ca-title" id="cartAlertTitle">في تغيير في السلة</strong>
       <ul class="ca-list" id="cartAlertList"></ul>
-      <button class="btn btn-dark ca-btn" id="cartRefresh">حدّث السلة</button>
     </div>
     <div class="coupon" id="couponBox">
       <div class="coupon-line">
@@ -311,6 +310,8 @@
       <p class="coupon-msg" id="couponMsg" hidden></p>
     </div>
     <div class="sum">
+      <div class="sum-head">ملخص الطلب</div>
+      <div class="sum-row"><span>عدد الكتب</span><b id="cartCount">0</b></div>
       <div class="sum-row"><span>إجمالي الكتب</span><b id="cartSub">0 ج.م</b></div>
       <div class="sum-row coupon-sum" id="couponSumRow" hidden><span>خصم الكوبون <i id="couponSumCode"></i></span><b id="cartCoupon">0 ج.م</b></div>
       <div class="sum-row" id="shipRow"><span>الشحن</span><b id="cartShip">—</b></div>
@@ -323,12 +324,21 @@
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.9.52 3.68 1.44 5.2L2 22l5.1-1.6a9.8 9.8 0 0 0 4.94 1.34h.01c5.44 0 9.84-4.4 9.84-9.84C21.89 6.4 17.49 2 12.04 2Zm5.76 13.9c-.24.68-1.4 1.3-1.93 1.35-.5.05-.98.22-3.36-.7-2.86-1.12-4.68-4.05-4.82-4.24-.14-.2-1.15-1.53-1.15-2.92 0-1.39.73-2.07 1-2.35.26-.29.57-.36.77-.36l.55.01c.18 0 .42-.07.65.5.24.57.82 1.99.9 2.13.07.15.12.32.02.51-.1.2-.15.32-.3.49-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.75 1.24 1.61 2 1.11.99 2.05 1.3 2.34 1.44.29.15.46.13.63-.08.17-.2.72-.84.91-1.13.2-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.13.07.73-.17 1.41Z"/></svg>
       تأكيد الأوردر على واتساب
     </button>
-    <button class="btn btn-copy" id="copyBtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M15 6.5V5.4A2.4 2.4 0 0 0 12.6 3H5.4A2.4 2.4 0 0 0 3 5.4v7.2A2.4 2.4 0 0 0 5.4 15h1.1"/></svg>
-      نسخ نص الطلب
-    </button>
+    <p class="wa-note">هيتفتح واتساب برسالة فيها الملخص ده — راجعها قبل ما تبعتها.</p>
+    <div class="cart-actions">
+      <button class="btn btn-copy" id="printBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.8h10V8"/><rect x="3.2" y="8" width="17.6" height="8.2" rx="2"/><path d="M7 13h10v7H7z"/></svg>
+        طباعة الفاتورة
+      </button>
+      <button class="btn btn-copy" id="copyBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M15 6.5V5.4A2.4 2.4 0 0 0 12.6 3H5.4A2.4 2.4 0 0 0 3 5.4v7.2A2.4 2.4 0 0 0 5.4 15h1.1"/></svg>
+        نسخ الطلب
+      </button>
+    </div>
   </div>
 </aside>
+
+<div class="invoice" id="invoice" aria-hidden="true"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
