@@ -901,3 +901,55 @@ html[data-theme="dark"] .track-btn{background:var(--card); border-color:var(--li
   .inv-foot .ltr{direction:ltr; unicode-bidi:isolate; display:inline-block}
   .inv-foot{margin-top:14px; border-top:1px dashed #999; padding-top:8px; font-size:9pt; color:#444; text-align:center}
 }
+
+/* ============================================================
+   دفعة ٤: المخزون، مشاركة السلة، صفحات «من نحن» و«الاستبدال»،
+   وزرار واتساب عائم في كل الصفحات
+   ============================================================ */
+
+/* زرار واتساب العائم — ظاهر في أي حتة في الموقع */
+.wa-fab{
+  position:fixed; inset-inline-start:14px;
+  bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index:45; display:inline-flex; align-items:center; gap:7px;
+  padding:11px 13px; border-radius:99px;
+  background:#25d366; color:#fff; text-decoration:none;
+  font-family:inherit; font-size:13px; font-weight:800; line-height:1;
+  box-shadow:0 8px 22px rgba(18,140,66,.34), 0 2px 6px rgba(0,0,0,.08);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.wa-fab svg{width:21px;height:21px;flex:none}
+.wa-fab span{display:none}
+.wa-fab:active{transform:scale(.96)}
+@media (min-width:560px){ .wa-fab span{display:inline} }
+/* السلة المفتوحة أو شريط السلة السفلي: الزرار يطلع فوقهم */
+.cartbar:not([hidden]) ~ .wa-fab{ bottom:calc(96px + env(safe-area-inset-bottom, 0px)) }
+#cart.open ~ .wa-fab{ display:none }
+
+/* كتاب نافد: زرار «بلغني» بدل «أضف» */
+.add.add-notify{background:#f1ece4;color:#7a4a2a;border:1px solid #e2d5c4}
+.add.add-notify:hover{background:#eadfd2}
+
+/* حالة المخزون في صفحة الكتاب */
+.bs-stock{font-size:12px;font-weight:800;color:#8f3a18;margin:6px 0 0}
+.bs-stock.out{color:#a8371d}
+
+/* صفحات «من نحن» و«سياسة الاستبدال» */
+.policy-list{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:9px}
+.policy-list li{
+  position:relative;padding-inline-start:22px;
+  font-size:13.5px;line-height:1.95;color:#4b4138;
+}
+.policy-list li:before{
+  content:"";position:absolute;inset-inline-start:6px;top:12px;
+  width:7px;height:7px;border-radius:99px;background:#d2622f;
+}
+.policy-list strong{color:#1b1712}
+.policy-note{margin:12px 0 0;font-size:13px;color:#5c5145}
+.policy-note a{color:#128c42;font-weight:800;text-decoration:none;border-bottom:1px dotted #9ed3b1}
+
+/* روابط الفوتر */
+.ftr-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px 0 0;font-size:12.5px}
+.ftr-nav a{color:#6f6455;text-decoration:none;border-bottom:1px dotted #cbb9a5;padding-bottom:1px}
+.ftr-nav a:hover{color:#1b1712}
+.ftr-nav span{color:#cbb9a5}

@@ -196,7 +196,8 @@
     category: ["القسم", "التصنيف", "قسم", "الفرع", "category", "section"],
     price: ["السعر", "سعر", "price", "amount"],
     desc: ["الوصف", "وصف", "description", "details", "نبذة"],
-    available: ["متوفر", "متاح", "المخزون", "الكمية", "available", "stock", "in stock"],
+    available: ["متوفر", "متاح", "المخزون", "available", "stock", "in stock"],
+    qty: ["الكمية", "الكميه", "كمية", "كميه", "qty", "quantity", "stock_qty"],
     image: ["صورة", "الصورة", "غلاف", "image", "cover", "photo", "img"],
     discount: ["خصم", "نسبة الخصم", "discount"],
     ends: ["عرض_ينتهي", "ينتهي", "تاريخ الانتهاء", "ends", "expires"],
@@ -238,7 +239,7 @@
       category: findCol(head, "category"), price: findCol(head, "price"),
       desc: findCol(head, "desc"), available: findCol(head, "available"),
       image: findCol(head, "image"), discount: findCol(head, "discount"), ends: findCol(head, "ends"),
-      added: findCol(head, "added")
+      added: findCol(head, "added"), qty: findCol(head, "qty")
     };
     var hasHead = cols.title >= 0 && cols.price >= 0;
     var start = hasHead ? 1 : 0;
@@ -256,6 +257,10 @@
       var id = "s" + hashId(norm(title) + "|" + norm(author));
       if (used[id]) { var k = 2; while (used[id + "_" + k]) { k++; } id = id + "_" + k; }
       used[id] = 1;
+      // المخزون: عمود «الكمية» في الشيت. فاضي = مفتوح، صفر = نافد
+      var qtyRaw = cols.qty >= 0 ? String(r[cols.qty] == null ? "" : r[cols.qty]).trim() : "";
+      var qty = qtyRaw === "" ? null : Math.max(0, Math.round(toNum(qtyRaw)));
+      var avail = (cols.available >= 0 ? isYes(r[cols.available]) : true) && (qty === null || qty > 0);
       out.push({
         id: id,
         title: title,
@@ -263,7 +268,8 @@
         category: (cols.category >= 0 ? String(r[cols.category] || "").trim() : "") || "روايات",
         price: price,
         desc: cols.desc >= 0 ? String(r[cols.desc] || "").trim() : "",
-        available: cols.available >= 0 ? isYes(r[cols.available]) : true,
+        available: avail,
+        qty: qty,
         image: cols.image >= 0 ? String(r[cols.image] || "").trim() : "",
         discount: cols.discount >= 0 ? Math.max(0, Math.min(95, toNum(r[cols.discount]))) : 0,
         endsAt: cols.ends >= 0 ? parseEnds(r[cols.ends]) : 0,
@@ -894,7 +900,10 @@
   }
 
   function ctaHTML(b) {
-    if (!b.available) { return '<button class="add" disabled>خلص</button>'; }
+    if (!b.available) {
+      if (apiOn()) { return '<button class="add add-notify" data-book="' + esc(b.id) + '">بلغني</button>'; }
+      return '<button class="add" disabled>خلص</button>';
+    }
     var q = state.cart[b.id] || 0;
     if (!q) {
       return '<button class="add" data-add="' + esc(b.id) + '">' +
@@ -1513,6 +1522,8 @@
       if (state.sheetOffer >= 0) { closeOffer(); } else { closeCart(); }
     });
 
+    var scb = $("#shareCartBtn");
+    if (scb) { scb.addEventListener("click", shareCart); }
     $("#couponBtn").addEventListener("click", applyCouponClick);
     $("#couponInput").addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); applyCouponClick(); }
@@ -1757,6 +1768,50 @@
     if (mt) { mt.setAttribute("content", t === "dark" ? "#14110e" : "#fbf7f1"); }
   }
 
+  /* ---------- مشاركة السلة ---------- */
+  function cartShareCode() {
+    var parts = [];
+    Object.keys(state.cart).forEach(function (id) {
+      var q = Number(state.cart[id]) || 0;
+      if (q > 0) { parts.push(id + "~" + q); }
+    });
+    return parts.join(",");
+  }
+
+  function cartUrl() {
+    return location.origin + location.pathname + "?cart=" + encodeURIComponent(cartShareCode());
+  }
+
+  function shareCart() {
+    if (!cartShareCode()) { toast("السلة فاضية — ضيف كتب الأول"); return; }
+    var url = cartUrl();
+    var txt = "سلة من " + CFG.brand + " — " + arNum(cartCount()) + " كتاب بـ" + money(cartTotal());
+    if (navigator.share) {
+      navigator.share({ title: CFG.brand, text: txt, url: url }).catch(function () {});
+      return;
+    }
+    copyText(url).then(function (ok) {
+      toast(ok ? "اتنسخ لينك السلة — ابعته لأي حد" : "مش قدرنا ننسخ، جرّب تاني");
+    });
+  }
+
+  // بتفتح سلة متشاركة من لينك ?cart=id~qty,id~qty
+  function loadSharedCart(code) {
+    var added = 0, missed = 0;
+    String(code || "").split(",").forEach(function (chunk) {
+      var m = String(chunk).split("~");
+      var id = m[0];
+      var q = Math.max(1, Math.min(20, parseInt(m[1], 10) || 1));
+      var b = state.byId[id];
+      if (!b || !b.available) { missed++; return; }
+      state.cart[id] = q;
+      state.meta[id] = { p: unitPrice(b), t: b.title };
+      added++;
+    });
+    if (added) { saveCart(); syncUI(); renderCart(); }
+    return { added: added, missed: missed };
+  }
+
   /* ---------- مشاركة الكتاب ---------- */
   function bookUrl(id) {
     return location.origin + location.pathname + "?book=" + encodeURIComponent(id);
@@ -1828,6 +1883,8 @@
       '<div class="bs-info"><h3 class="bs-title">' + esc(b.title) + '</h3>' +
       (b.author ? '<p class="bs-author">' + esc(b.author) + '</p>' : '') +
       '<span class="bs-cat">' + esc(b.category) + '</span>' +
+      (b.qty != null && b.qty > 0 && b.qty <= 5 ? '<p class="bs-stock">آخر ' + arNum(b.qty) + ' نسخ في المخزن</p>' : '') +
+      (b.qty === 0 ? '<p class="bs-stock out">الكتاب نافد من المخزن</p>' : '') +
       '</div></div>';
 
     html += '<div class="cmp">';
@@ -2008,7 +2065,14 @@
 
     renderOffers();
     $("#areaLine").textContent = CFG.area ? "المتجر: " + CFG.area : "";
-    $("#waLink").href = waLink("السلام عليكم، عندي سؤال عن كتب " + CFG.brand);
+    var waHref = waLink("السلام عليكم، عندي سؤال عن كتب " + CFG.brand);
+    $("#waLink").href = waHref;
+    var fab = $("#waFab"); if (fab) { fab.href = waHref; }
+    var fwa = $("#ftrWa"); if (fwa) { fwa.href = waHref; }
+    ["#aboutWa", "#returnWa"].forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el) { el.href = waHref; }
+    });
     $("#telLink").href = "tel:" + String(CFG.phone || "").replace(/\s/g, "");
   }
 
@@ -2764,6 +2828,18 @@
       if (bm) {
         var bid = decodeURIComponent(bm[1]);
         if (state.byId[bid]) { setTimeout(function () { openBook(bid); }, 80); }
+      }
+
+      // سلة متشاركة: ?cart=<id~qty,...> بتفتح السلة جاهزة
+      var cm = location.search.match(/[?&]cart=([^&#]+)/);
+      if (cm) {
+        var shared = loadSharedCart(decodeURIComponent(cm[1]));
+        if (shared.added) {
+          openCart();
+          toast("دي سلة متشاركة — راجعها واطلب براحتك");
+        } else {
+          toast("السلة المتشاركة فيها كتب مش متاحة دلوقتي");
+        }
       }
 
       // معاينة للسكرين شوت: index.html?preview=cart&n=3&fill=1&pick=pricey
