@@ -31,7 +31,8 @@ window.SITE_CONFIG = {
     settings: "https://docs.google.com/spreadsheets/d/1Y902tK8v8ZuNjWArGcqM0J0kRZjhaN7DHpguyDjkyZI/export?format=csv&gid=0",
     books: "https://docs.google.com/spreadsheets/d/1Y902tK8v8ZuNjWArGcqM0J0kRZjhaN7DHpguyDjkyZI/export?format=csv&gid=1762676460",
     offers: "https://docs.google.com/spreadsheets/d/1Y902tK8v8ZuNjWArGcqM0J0kRZjhaN7DHpguyDjkyZI/export?format=csv&gid=2080297455",
-    orders: "https://docs.google.com/spreadsheets/d/1Y902tK8v8ZuNjWArGcqM0J0kRZjhaN7DHpguyDjkyZI/export?format=csv&gid=803996253",
+    // تبويب الطلبات مش بيتقرأ من الموقع خالص: بيانات العملاء مش بتتقري من أي رابط عام.
+    // تتبع الأوردر وكل حاجة تخص الطلبات بتمشي على Apps Script (apiUrl) تحت.
     // تبويب أكواد الخصم (دفعة ٢)
     coupons: "https://docs.google.com/spreadsheets/d/1Y902tK8v8ZuNjWArGcqM0J0kRZjhaN7DHpguyDjkyZI/export?format=csv&gid=263683190",
     // تبويب اختيارات المكتبة (دفعة ٢)
