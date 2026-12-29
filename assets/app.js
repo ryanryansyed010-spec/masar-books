@@ -682,6 +682,7 @@
       if (b && !state.meta[id]) { state.meta[id] = { p: unitPrice(b), t: b.title }; }
     }
     clearOrderNo();
+    state.priceIssues = [];
     saveCart();
     syncUI(id);
   }
@@ -1047,6 +1048,7 @@
     var sh = shipInfo(pr.total);
     var afterCoupon = Math.max(0, pr.total - coupOff);
     var grand = sh.known ? afterCoupon + sh.fee : afterCoupon;
+    if ($("#cartCount")) { $("#cartCount").textContent = n === 1 ? "كتاب واحد" : (n + " كتب"); }
     $("#cartSub").textContent = money(pr.total);
     $("#cartShip").textContent = sh.needGov ? "اختار المحافظة"
       : (sh.free ? "مجاني" : (sh.known ? money(sh.fee) : "بيتحدد على واتساب"));
@@ -1096,7 +1098,7 @@
       (nudOffer >= 0 ? ' <span class="bmore">اعرف الكتب &#8250;</span>' : '') + '</span>' : "";
     if (nudOffer >= 0) { nudEl.setAttribute("data-offer-i", nudOffer); nudEl.classList.add("bclick"); }
     else { nudEl.removeAttribute("data-offer-i"); nudEl.classList.remove("bclick"); }
-    nudEl.hidden = !nud;
+    nudEl.hidden = !nud || !$("#cartAlert").hidden;
 
     $("#cartBadge").hidden = n === 0;
     $("#cartBadge").textContent = n;
@@ -1220,7 +1222,7 @@
     return null;
   }
 
-  function showAlert(issues) {
+  function showAlert(issues, auto) {
     var box = $("#cartAlert");
     var ul = $("#cartAlertList");
     if (!issues || !issues.length) {
@@ -1230,6 +1232,9 @@
     }
     ul.innerHTML = issues.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
     box.hidden = false;
+    if ($("#cartAlertTitle")) {
+      $("#cartAlertTitle").textContent = auto ? "الأسعار اتحدثت تلقائيًا" : "في تغيير في السلة";
+    }
     // المؤشر مش وقته خالص والتنبيه ظاهر
     $("#cartNudge").hidden = true;
   }
@@ -1263,7 +1268,8 @@
     });
     clearOrderNo();
     saveCart();
-    showAlert(null);
+    var iss = state.priceIssues || [];
+    showAlert(iss.length ? iss : null, true);
     state.pendingBooks = null;
     renderChips();
     renderGrid();
@@ -1288,13 +1294,12 @@
       setBusy(false);
       if (books && books.length) {
         var issues = collectIssues(books);
-        if (issues.length) {
-          state.pendingBooks = books;
-          showAlert(issues);
-          toast("فيه تغيير في الأسعار — حدّث السلة");
-          return null;
-        }
+        if (issues.length) { state.priceIssues = issues; }
         applyRefresh(books);
+        if (issues.length) {
+          toast("حدّثنا الأسعار تلقائيًا وحسبنا الإجمالي من جديد");
+        }
+        if (!cartItems().length) { return null; }
       }
       var no = ensureOrderNo();
       $("#orderNo").hidden = false;
@@ -1303,12 +1308,94 @@
     }, function () { setBusy(false); return null; });
   }
 
+  /* ---------- فاتورة الطباعة ---------- */
+  function invoiceHTML(f, no) {
+    var items = cartItems();
+    var pr = priceCart(items);
+    var cp = state.coupon ? couponCalc(state.coupon.code, pr.total) : null;
+    var coupOff = (cp && cp.ok) ? cp.off : 0;
+    var sh = shipInfo(pr.total);
+    var linesSum = 0;
+    var rows = items.map(function (it, i) {
+      var unit = unitPrice(it.book), line = unit * it.qty;
+      linesSum += line;
+      return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(it.book.title) + '</td>' +
+        '<td class="c">' + it.qty + '</td><td class="n">' + money(unit) + '</td>' +
+        '<td class="n">' + money(line) + '</td></tr>';
+    }).join("");
+    var bundleOff = Math.max(0, linesSum - pr.total);
+    var afterCoupon = Math.max(0, pr.total - coupOff);
+    var grand = sh.known ? afterCoupon + sh.fee : afterCoupon;
+    var dstr = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+
+    var tot = '<div><span>إجمالي الكتب</span><b>' + money(linesSum) + '</b></div>';
+    if (bundleOff > 0) { tot += '<div><span>خصم العروض</span><b>−' + money(bundleOff) + '</b></div>'; }
+    if (coupOff > 0) {
+      tot += '<div><span>خصم الكوبون' + (cp && cp.ok ? ' (' + esc(cp.c.code) + ')' : '') +
+        '</span><b>−' + money(coupOff) + '</b></div>';
+    }
+    tot += '<div><span>الشحن</span><b>' +
+      (sh.free ? 'مجاني' : (sh.known ? money(sh.fee) : 'بيتحدد على واتساب')) + '</b></div>';
+    tot += '<div class="big"><span>الإجمالي</span><b>' + money(grand) + '</b></div>';
+
+    return '<div class="inv-head">' +
+      '<div class="inv-brand">' + esc(CFG.brand) + '<small>' + esc(CFG.tagline || '') + '</small></div>' +
+      '<div class="inv-meta"><div><b>فاتورة طلب</b></div>' +
+      '<div>رقم الأوردر: ' + esc(no || '-') + '</div>' +
+      '<div>التاريخ: ' + esc(dstr) + '</div></div>' +
+      '</div>' +
+      '<div class="inv-cust">' +
+      '<div><span>الاسم:</span> ' + esc(f.name) + '</div>' +
+      '<div><span>الموبايل:</span> ' + esc(f.phone) + '</div>' +
+      (f.gov ? '<div><span>المحافظة:</span> ' + esc(f.gov) + '</div>' : '') +
+      '<div><span>العنوان:</span> ' + esc(f.addr) + '</div>' +
+      (f.note ? '<div><span>ملاحظات:</span> ' + esc(f.note) + '</div>' : '') +
+      '</div>' +
+      '<table class="inv-tbl"><thead><tr><th class="c">#</th><th>الكتاب</th><th class="c">الكمية</th>' +
+      '<th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="inv-tot">' + tot + '</div>' +
+      '<div class="inv-foot">' + esc(CFG.brand) + (CFG.area ? ' — ' + esc(CFG.area) : '') +
+      (CFG.phone ? ' — <span class="ltr">' + esc(CFG.phone) + '</span>' : '') +
+      '<br>' + esc(CFG.deliveryNote || '') + '</div>';
+  }
+
+  function printInvoice() {
+    var f = readForm();
+    var err = checkForm(f);
+    if (err) { showFormErr(err); $(err[0]).focus(); return; }
+    showFormErr(null);
+    if (!cartItems().length) { return; }
+    var no = ensureOrderNo();
+    $("#orderNo").hidden = false;
+    $("#orderNo").textContent = "رقم الأوردر: " + no;
+    $("#invoice").innerHTML = invoiceHTML(f, no);
+    try { window.print(); } catch (e) { toast("المتصفح مش بيسمح بالطباعة — جرّب من كروم"); }
+  }
+
   /* ---------- السلة: فتح/قفل ---------- */
+  var lastSync = 0;
+  // بيجيب أسعار الشيت ويحسب السلة من جديد لوحدها (من غير أي زرار)
+  function syncPricesQuietly() {
+    if (!cartItems().length) { return; }
+    if (Date.now() - lastSync < 20000) { return; }
+    lastSync = Date.now();
+    fetchBooksLive().then(function (books) {
+      if (!books || !books.length) { return; }
+      var issues = collectIssues(books);
+      if (issues.length) { state.priceIssues = issues; }
+      applyRefresh(books);
+      if (issues.length) {
+        toast("حدّثنا الأسعار والإجمالي تلقائيًا");
+      }
+    }, function () {});
+  }
+
   function openCart() {
     $("#cart").classList.add("open");
     $("#cart").setAttribute("aria-hidden", "false");
     $("#backdrop").classList.add("on");
     document.body.style.overflow = "hidden";
+    syncPricesQuietly();
   }
   function closeCart() {
     $("#cart").classList.remove("open");
@@ -1468,9 +1555,12 @@
           rememberOrder(res.no, res.payload.phone);
         }
         window.open(waLink(res.text), "_blank");
+        state.priceIssues = [];
         toast("بعتنا الأوردر على واتساب — " + res.no);
       });
     });
+
+    $("#printBtn").addEventListener("click", printInvoice);
 
     $("#copyBtn").addEventListener("click", function () {
       prepareOrder().then(function (res) {
@@ -1481,11 +1571,6 @@
       });
     });
 
-    $("#cartRefresh").addEventListener("click", function () {
-      var books = state.pendingBooks || state.books;
-      applyRefresh(books);
-      toast("السلة اتحدّثت — راجع الأسعار وكمّل الطلب");
-    });
   }
 
   /* ---------- العروض + الباكدجات ---------- */
