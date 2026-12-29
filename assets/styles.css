@@ -953,3 +953,20 @@ html[data-theme="dark"] .track-btn{background:var(--card); border-color:var(--li
 .ftr-nav a{color:#6f6455;text-decoration:none;border-bottom:1px dotted #cbb9a5;padding-bottom:1px}
 .ftr-nav a:hover{color:#1b1712}
 .ftr-nav span{color:#cbb9a5}
+
+/* ============================================================
+   تتبع الطلب: آخر تحديث، بيانات الشحنة، وسجل الحالة
+   ============================================================ */
+.track-note{margin:2px 0 10px;font-size:12.5px;line-height:1.9;color:#5c5145;background:#faf6ef;border-radius:12px;padding:9px 11px}
+.track-updated{margin:10px 0 0;font-size:12px;color:#6f6455}
+.track-updated b{color:#1b1712}
+.track-ship{margin:10px 0 0;display:grid;gap:6px;background:#fff;border:1px solid #ece1d2;border-radius:12px;padding:10px 11px}
+.track-ship div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:#5c5145}
+.track-ship b{color:#1b1712}
+.track-ship .btn{margin-top:2px}
+.track-hist{margin:12px 0 0;border-top:1px dashed #e6d9c9;padding-top:9px}
+.track-hist strong{display:block;font-size:12.5px;color:#4b4138;margin-bottom:6px}
+.track-hist ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.track-hist li{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#5c5145}
+.track-hist li b{color:#1b1712;font-weight:700}
+.track-hist li span{color:#8c7d6d;font-size:11.5px}

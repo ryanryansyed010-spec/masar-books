@@ -2481,13 +2481,14 @@
   }
 
   /* ---------- تتبع الطلب ---------- */
-  var TRACK_STEPS = ["اتأكد", "اترتب", "اتشحن", "اتسلم"];
+  var TRACK_STEPS = ["تم التأكيد", "جاري التجهيز", "تم الشحن", "خرج للتوصيل", "تم التسليم"];
 
-  // بيرجع رقم الخطوة اللي وصلها الأوردر: 0 لسه جديد، 4 اتسلم، -1 ملغي
+  // بيرجع رقم الخطوة اللي وصلها الأوردر: 0 لسه جديد، 5 اتسلم، -1 ملغي
   function statusStep(s) {
     var t = norm(s);
     if (t.indexOf("ملغ") >= 0 || t.indexOf("cancel") >= 0) { return -1; }
-    if (t.indexOf("تسلم") >= 0 || t.indexOf("deliver") >= 0) { return 4; }
+    if (t.indexOf("تسلم") >= 0 || t.indexOf("deliver") >= 0) { return 5; }
+    if (t.indexOf("توصيل") >= 0) { return 4; }
     if (t.indexOf("شحن") >= 0 || t.indexOf("ship") >= 0) { return 3; }
     if (t.indexOf("رتب") >= 0 || t.indexOf("تجهيز") >= 0 || t.indexOf("prepar") >= 0) { return 2; }
     if (t.indexOf("تاكد") >= 0 || t.indexOf("confirm") >= 0) { return 1; }
@@ -2500,16 +2501,37 @@
       '<div class="track-top"><span class="track-no">' + esc(o.no) + '</span>' +
       '<span class="track-state' + (step < 0 ? " cancel" : "") + '">' + esc(o.status || "جديد") + '</span></div>';
     if (step < 0) {
-      h += '<p class="track-cancel">الأوردر ده ملغي. لو مش متأكد كلمنا على واتساب.</p>';
+      h += '<p class="track-cancel"><strong>الأوردر ده اتلغى.</strong><br>' +
+        'لو الأوردر ده مش المفروض يتلغي، أو دفعته بالفعل، كلمنا على واتساب وهنراجعه معاك على طول. ' +
+        'مفيش أي مبلغ هيتحسب عليك لأوردر ملغي.</p>';
     } else {
+      if (step === 0) {
+        h += '<p class="track-note">طلبك وصلنا وبنراجعه. هنأكد الطلب معاك على واتساب قبل الشحن.</p>';
+      }
       h += '<ol class="track-steps">';
-      var nowIdx = step > 0 ? step - 1 : 0;
       TRACK_STEPS.forEach(function (name, i) {
-        var cls = (i < step ? "done" : "") + (i === nowIdx ? " now" : "");
+        var idx = i + 1;
+        var cls = (idx < step ? "done" : "") + (idx === step ? " now" : "");
         h += '<li class="' + cls.trim() + '"><span class="dot"></span><span class="lbl">' + name + '</span></li>';
       });
       h += '</ol>';
-      if (step === 4) { h += '<p class="track-done">وصل — شكرًا ليك 🌿</p>'; }
+      if (step === 5) { h += '<p class="track-done">وصل — شكرًا ليك 🌿</p>'; }
+    }
+    if (o.lastUpdate) {
+      h += '<p class="track-updated">آخر تحديث للحالة: <b>' + esc(o.lastUpdate) + '</b></p>';
+    }
+    if (o.carrier || o.shipNo || o.trackUrl) {
+      h += '<div class="track-ship">' +
+        (o.carrier ? '<div><span>شركة الشحن</span><b>' + esc(o.carrier) + '</b></div>' : "") +
+        (o.shipNo ? '<div><span>رقم الشحنة</span><b dir="ltr">' + esc(o.shipNo) + '</b></div>' : "") +
+        (o.trackUrl ? '<a class="btn btn-ghost small" target="_blank" rel="noopener" href="' + esc(o.trackUrl) + '">تتبع الشحنة</a>' : "") +
+        '</div>';
+    }
+    if (o.history && o.history.length) {
+      h += '<div class="track-hist"><strong>سجل الحالة</strong><ul>' +
+        o.history.slice(0, 6).map(function (x) {
+          return '<li><b>' + esc(x.to || "") + '</b><span>' + esc(x.date || "") + (x.time ? " — " + esc(x.time) : "") + '</span></li>';
+        }).join("") + '</ul></div>';
     }
     var meta = [];
     if (o.date) { meta.push("تاريخ الطلب: " + o.date); }
@@ -2552,7 +2574,31 @@
         return;
       }
       out.innerHTML = trackCardHTML(res.order || {});
+      startTrackWatch(no, phone);
     });
+  }
+
+  // متابعة تلقائية: بيسأل السيرفر كل ٨ ثواني طول ما الصفحة مفتوحة وقسم التتبع ظاهر
+  var trackWatch = null;
+  function stopTrackWatch() {
+    if (trackWatch) { clearInterval(trackWatch); trackWatch = null; }
+  }
+  function startTrackWatch(no, phone) {
+    stopTrackWatch();
+    var out = $("#tOut");
+    if (!out) { return; }
+    trackWatch = setInterval(function () {
+      if (document.visibilityState !== "visible") { return; }
+      var sec = $("#track");
+      if (!sec || sec.hidden || out.hidden) { stopTrackWatch(); return; }
+      var r = out.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > (window.innerHeight || 0)) { return; }
+      apiGet({ action: "status", no: no, phone: phone }).then(function (res) {
+        if (!res || !res.ok) { return; }
+        var html = trackCardHTML(res.order || {});
+        if (html !== out.innerHTML) { out.innerHTML = html; }
+      });
+    }, 8000);
   }
 
   function initTrack() {
