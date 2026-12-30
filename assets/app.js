@@ -8,7 +8,7 @@
 
   /* ---------- الإعدادات ---------- */
   var CFG = Object.assign({
-    brand: "مسار",
+    brand: "Premium Bookstore",
     tagline: "كتب وروايات بأرخص سعر",
     whatsapp: "",
     phone: "",
@@ -2040,7 +2040,8 @@
     document.title = CFG.brand + " — كتب وروايات";
     $("#brandName").textContent = CFG.brand;
     $("#brandTag").textContent = CFG.tagline;
-    $("#brandMark").textContent = CFG.brand.trim().charAt(0);
+    var bm = $("#brandMark"); if (bm) { bm.textContent = CFG.brand.trim().charAt(0); }
+    var bl = $("#brandLogo"); if (bl) { bl.alt = CFG.brand; }
     $("#ftrBrand").textContent = CFG.brand;
     $("#ftrLine").textContent = CFG.deliveryNote || "";
 
