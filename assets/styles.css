@@ -992,3 +992,21 @@ html[data-theme="dark"] .brand-logo{background:#f7f2e8}
   .brand-txt strong{font-size:13px}
   .brand-txt small{font-size:9px}
 }
+
+/* ---------- صور الموقع ---------- */
+.hero-bg{position:absolute; inset:0; z-index:0; display:block}
+.hero-bg img{width:100%; height:100%; object-fit:cover; object-position:center 42%; display:block}
+.hero-shade{
+  position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:
+    linear-gradient(260deg, rgba(20,14,9,.96) 0%, rgba(26,18,12,.9) 42%, rgba(40,26,16,.62) 100%),
+    linear-gradient(0deg, rgba(16,11,7,.6), rgba(16,11,7,.2));
+}
+.hero>*:not(.hero-bg):not(.hero-shade){position:relative; z-index:1}
+.block-fig{margin:0 0 14px}
+.block-fig img{
+  width:100%; height:auto; display:block; border-radius:16px;
+  border:1px solid var(--line); background:var(--card);
+}
+.block-fig-narrow{max-width:520px}
+html[data-theme="dark"] .block-fig img{border-color:var(--line); opacity:.95}

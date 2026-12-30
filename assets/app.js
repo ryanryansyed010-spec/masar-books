@@ -1973,13 +1973,16 @@
   }
 
   function computeNewest() {
-    var dated = state.books.filter(function (b) { return Number(b.addedAt) > 0; });
+    // الرايل بيعرض المتاح بس، عشان ميبانش فيه كتاب «خلص»
+    var avail = state.books.filter(function (b) { return b.available; });
+    var dated = avail.filter(function (b) { return Number(b.addedAt) > 0; });
     if (dated.length >= 3) {
       dated.sort(function (a, b) { return b.addedAt - a.addedAt; });
       return dated.slice(0, 10);
     }
-    // مفيش تواريخ في الشيت: نعرض آخر الكتب المضافة في التبويب
-    return state.books.slice(-10).reverse();
+    // مفيش تواريخ في الشيت: نعرض آخر الكتب المتاحة المضافة في التبويب
+    var pool = avail.length >= 3 ? avail : state.books;
+    return pool.slice(-10).reverse();
   }
 
   function railCardHTML(b) {
