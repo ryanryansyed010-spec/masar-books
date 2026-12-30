@@ -451,10 +451,18 @@
       if (!res) { return local; }
       var out = [];
       var nameCol = offerNameCol(res.rows[0]);
+      var onCol = findColIn(res.rows[0] || [], ["مفعل", "فعال", "enabled", "active"]);
+      var seen = 0;
       res.rows.forEach(function (r, i) {
         var t = norm(r[0]);
         if (!t) { return; }
         if (i === 0 && (t.indexOf("نوع") === 0 || t === "type" || t === "kind")) { return; }
+        seen++;
+        // عمود «مفعل»: لو مكتوب فيه لا/off الصف بيتوقف من غير ما يتمسح
+        if (onCol >= 0) {
+          var v = String(r[onCol] == null ? "" : r[onCol]).trim().toLowerCase();
+          if (["لا", "no", "false", "0", "off", "موقوف", "متوقف"].indexOf(v) >= 0) { return; }
+        }
         out.push({
           type: (t.indexOf("flash") >= 0 || t.indexOf("فلاش") >= 0) ? "flash"
             : ((t.indexOf("box") >= 0 || t.indexOf("صندوق") >= 0 || t.indexOf("مفاج") >= 0) ? "box" : "bundle"),
@@ -463,7 +471,8 @@
           names: nameCol >= 0 ? splitNames(r[nameCol]) : []
         });
       });
-      return out.length ? out : local;
+      // لو الشيت فيه صفوف كلها متوقفة، منرجعش للعروض المحلية
+      return seen ? out : local;
     }).catch(function () { return local; });
   }
 
@@ -1018,7 +1027,8 @@
     var html = ['<button class="chip chip-fav' + (state.favOnly ? " on" : "") + '" data-fav-filter="1" role="tab">' +
       '<span class="chip-heart" aria-hidden="true">&#9829;</span> المفضلة <b>' + arNum(favCount()) + '</b></button>'];
     html.push('<button class="chip' + (state.cat === "الكل" && !state.favOnly ? " on" : "") + '" data-cat="الكل" role="tab">الكل <b>' + state.books.length + '</b></button>');
-    cats.forEach(function (c) {
+    // لو مفيش أقسام حقيقية (قسم واحد بس) مفيش فايدة من تبويب مكرر
+    if (cats.length >= 2) cats.forEach(function (c) {
       html.push('<button class="chip' + (state.cat === c && !state.favOnly ? " on" : "") + '" data-cat="' + esc(c) + '" role="tab">' + esc(c) + ' <b>' + counts[c] + '</b></button>');
     });
     $("#chips").innerHTML = html.join("");
@@ -1710,7 +1720,9 @@
         '<span class="offer-sub">' + esc(o.sub || "") + '</span></button>');
     });
 
-    $("#offers").innerHTML = html.join("");
+    var ob = $("#offers");
+    ob.innerHTML = html.join("");
+    ob.hidden = !html.length;   // مفيش عروض شغالة = الشريط يختفي
   }
 
   /* ============================================================
@@ -1897,6 +1909,7 @@
       html += '<div class="cmp-row"><span>السعر</span><b>' + money(old) + '</b></div>';
     }
     html += '</div>';
+    if (!b.available) { html += notifyBlockHTML(b); }   // فورم «بلغني» مرة واحدة، فوق التقييمات
     if (b.desc) { html += '<p class="bs-desc">' + esc(b.desc) + '</p>'; }
     html += revBlockHTML(b);
     var sims = similarBooks(b, 8);
@@ -1909,9 +1922,9 @@
             '<span class="rail-price">' + (x.available ? money(unitPrice(x)) : "خلص") + '</span></button>';
         }).join("") + '</div></div>';
     }
-    if (!b.available) { html += notifyBlockHTML(b); }
     $("#bsBody").innerHTML = html;
-    $("#bsFoot").innerHTML = '<div class="bs-actions"><div class="bs-buy">' + ctaHTML(b) + '</div>' +
+    $("#bsFoot").innerHTML = '<div class="bs-actions"><div class="bs-buy">' +
+      (b.available ? ctaHTML(b) : '<button class="add" type="button" disabled>خلص مؤقتًا</button>') + '</div>' +
       favBtnHTML(b, "bs-ico") + shareBtnHTML(b, "bs-ico") + '</div>';
     $("#bookSheet").hidden = false;
     $("#bookSheet").setAttribute("aria-hidden", "false");

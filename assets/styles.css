@@ -319,7 +319,7 @@ ul,ol{margin:0; padding:0; list-style:none}
 .backdrop.on{opacity:1; pointer-events:auto}
 .cart{
   position:fixed; inset-inline:0; bottom:0; z-index:60;
-  max-width:560px; margin-inline:auto; max-height:92vh;
+  max-width:560px; margin-inline:auto; max-height:92vh; height:auto;
   background:var(--paper); border-radius:22px 22px 0 0;
   transform:translateY(102%); transition:transform .3s cubic-bezier(.22,.8,.24,1);
   display:flex; flex-direction:column; box-shadow:0 -14px 40px rgba(30,20,10,.24);
@@ -331,7 +331,7 @@ ul,ol{margin:0; padding:0; list-style:none}
 }
 .cart-top h2{font-size:16px; font-weight:800}
 .x{border:0; background:transparent; font-size:26px; line-height:1; color:var(--muted); cursor:pointer; padding:0 4px}
-.cart-body{overflow-y:auto; padding:12px 16px 6px; flex:1 1 auto; min-height:0; -webkit-overflow-scrolling:touch}
+.cart-body{overflow-y:auto; padding:12px 16px 6px; flex:0 1 auto; min-height:0; -webkit-overflow-scrolling:touch}
 .cart-form{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px}
 .cart-empty{text-align:center; padding:26px 0 30px; color:var(--muted); font-size:13.5px}
 .cart-empty .btn{margin-top:14px}
@@ -911,7 +911,7 @@ html[data-theme="dark"] .track-btn{background:var(--card); border-color:var(--li
 .wa-fab{
   position:fixed; inset-inline-start:14px;
   bottom:calc(18px + env(safe-area-inset-bottom, 0px));
-  z-index:45; display:inline-flex; align-items:center; gap:7px;
+  z-index:40; display:inline-flex; align-items:center; gap:7px;
   padding:11px 13px; border-radius:99px;
   background:#25d366; color:#fff; text-decoration:none;
   font-family:inherit; font-size:13px; font-weight:800; line-height:1;
@@ -922,8 +922,19 @@ html[data-theme="dark"] .track-btn{background:var(--card); border-color:var(--li
 .wa-fab span{display:none}
 .wa-fab:active{transform:scale(.96)}
 @media (min-width:560px){ .wa-fab span{display:inline} }
-/* السلة المفتوحة أو شريط السلة السفلي: الزرار يطلع فوقهم */
-.cartbar:not([hidden]) ~ .wa-fab{ bottom:calc(96px + env(safe-area-inset-bottom, 0px)) }
+/* على الموبايل: الزرار يبقى دايرة صغيرة، ولو شريط السلة ظاهر يختفي خالص
+   عشان مفيش حاجة تغطي الكروت ولا شريط السلة */
+@media (max-width:559px){
+  .wa-fab{
+    width:44px; height:44px; padding:0; justify-content:center;
+    inset-inline-start:10px; bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow:0 6px 16px rgba(18,140,66,.3);
+  }
+  .cartbar:not([hidden]) ~ .wa-fab{ display:none }
+}
+@media (min-width:560px){
+  .cartbar:not([hidden]) ~ .wa-fab{ bottom:calc(96px + env(safe-area-inset-bottom, 0px)) }
+}
 #cart.open ~ .wa-fab{ display:none }
 
 /* كتاب نافد: زرار «بلغني» بدل «أضف» */
@@ -1010,3 +1021,10 @@ html[data-theme="dark"] .brand-logo{background:#f7f2e8}
 }
 .block-fig-narrow{max-width:520px}
 html[data-theme="dark"] .block-fig img{border-color:var(--line); opacity:.95}
+
+/* البحث على الموبايل الصغير: الخط أصغر عشان الـplaceholder ميتقصش */
+@media (max-width:400px){
+  .search{padding:0 10px; gap:6px}
+  .search input{font-size:13px}
+  .search input::placeholder{font-size:12.5px}
+}
