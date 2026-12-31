@@ -431,7 +431,7 @@
   function renderStats() {
     var n = state.items.length;
     var min = state.items.reduce(function (m, it) { return Math.min(m, finalPrice(it)); }, Infinity);
-    if ($("#statBooks")) { $("#statBooks").textContent = ar(n) + "+"; }
+    if ($("#statBooks")) { $("#statBooks").textContent = ar(n); }
     if ($("#statFrom")) { $("#statFrom").textContent = ar(isFinite(min) ? min : 25) + " ج.م"; }
     if ($("#floatCount")) { $("#floatCount").textContent = "أكتر من " + ar(n) + " كتاب"; }
   }
